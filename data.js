@@ -118,7 +118,7 @@ const BUILDINGS = [
   ["INFIR",          76, 383, "i13"],
   ["Unnamed B",      194, 226, "i33"],
   ["CB Building",      95, 286, "i35"],
-  ["Unnamed D",      113, 329, "i36"],
+  ["COED (back left)",      113, 329, "i36"],
   ["Main (front left)", 209, 313, "i40"],
   ["Main (front right)", 303, 300, "i43"],
   ["Main (back left)", 211, 272, "i38"],
