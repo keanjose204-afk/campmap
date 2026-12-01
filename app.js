@@ -52,6 +52,7 @@ function drawGraph() {
   });
 
   for (const id in nodes) {
+    if (id === "me") continue;               // user's position has its own marker
     const place = placeOf(id);
     L.marker(pos(id), {
       icon: L.divIcon({
@@ -148,7 +149,10 @@ document.getElementById("findButton").addEventListener("click", () => {
   routeLayer.clearLayers();
   allRoutes = []; routeIndex = 0; alternativesReady = false;
 
-  const fromEntrances = entrancesOf(document.getElementById("fromInput").value);
+  const fromText = document.getElementById("fromInput").value;
+  const fromIsMe = fromText.trim().toLowerCase() === "my location";
+  if (fromIsMe && !nodes.me) { message.textContent = "Click \"Set my location\" and then click the map first."; return; }
+  const fromEntrances = fromIsMe ? [{ name: "My location", nodeId: "me" }] : entrancesOf(fromText);
   const toEntrances = entrancesOf(document.getElementById("toInput").value);
   if (!fromEntrances.length || !toEntrances.length) { message.textContent = "Please pick two places from the list."; return; }
   if (buildingName(fromEntrances[0].name) === buildingName(toEntrances[0].name)) { message.textContent = "Pick two different places."; return; }
@@ -182,4 +186,46 @@ document.getElementById("altButton").addEventListener("click", () => {
   message.textContent = routeIndex === 0
     ? "Main (shortest) route"
     : "Alternative route " + routeIndex + " of " + (allRoutes.length - 1);
+});
+
+// 8. My location: click the map to set where you are
+const userLayer = L.layerGroup().addTo(map);
+let settingLocation = false;
+
+function nearestIntersection(x, y) {
+  let best = null, bestDist = Infinity;
+  for (const id in nodes) {
+    if (id === "me" || id[0] === "b") continue;
+    const d = Math.hypot(nodes[id].x - x, nodes[id].y - y);
+    if (d < bestDist) { bestDist = d; best = id; }
+  }
+  return best;
+}
+
+function setUserPosition(x, y) {
+  for (let i = edges.length - 1; i >= 0; i--) {
+    if (edges[i].a === "me" || edges[i].b === "me") edges.splice(i, 1);
+  }
+  nodes.me = { x, y };
+  addEdge("me", nearestIntersection(x, y));
+
+  userLayer.clearLayers();
+  L.circleMarker(pos("me"), { radius: 8, color: "white", weight: 2, fillColor: "red", fillOpacity: 1 })
+    .addTo(userLayer).bindTooltip("You are here");
+  document.getElementById("fromInput").value = "My location";
+  drawGraph();
+}
+
+document.getElementById("locButton").addEventListener("click", () => {
+  settingLocation = true;
+  map.getContainer().style.cursor = "crosshair";
+  document.getElementById("message").textContent = "Click the map where you are now.";
+});
+
+map.on("click", ev => {
+  if (!settingLocation) return;
+  settingLocation = false;
+  map.getContainer().style.cursor = "";
+  setUserPosition(Math.round(ev.latlng.lng), Math.round(IMAGE_HEIGHT - ev.latlng.lat));
+  document.getElementById("message").textContent = "Your position is set. Choose a destination in To and press Find Route.";
 });
