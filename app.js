@@ -14,17 +14,30 @@ function pos(nodeId) {                       // node -> place on the map
   return [IMAGE_HEIGHT - nodes[nodeId].y, nodes[nodeId].x];
 }
 function placeOf(nodeId) { return places.find(p => p.nodeId === nodeId); }
-function findPlace(name) { return places.find(p => p.name.toLowerCase() === name.trim().toLowerCase()); }
+// A building = all entrances that share the same name once "(...)" is removed
+// e.g. "CAF", "CAF (middle)", "CAF (left)" -> "caf"
+function buildingName(name) {
+  const base = name.replace(/\s*\(.*\)\s*$/, "").trim().toLowerCase();
+  return base === "main" ? "main building" : base;   // "Main (front left)" etc. belong to "Main building"
+}
+function entrancesOf(name) {
+  const key = buildingName(name);
+  return places.filter(p => buildingName(p.name) === key);
+}
 
 // 3. Search suggestions
+const listedBuildings = {};
 places.forEach(p => {
+  const key = buildingName(p.name);
+  if (listedBuildings[key]) return;          // already listed this building
+  listedBuildings[key] = true;
   const option = document.createElement("option");
-  option.value = p.name;
+  option.value = p.name.replace(/\s*\(.*\)\s*$/, "").trim();
   document.getElementById("placeList").appendChild(option);
 });
 
 // 4. Draw walkways + nodes
-let graphVisible = true;
+let graphVisible = false;
 
 function drawGraph() {
   graphLayer.clearLayers();
@@ -71,20 +84,17 @@ map.on("click", ev => {
 });
 
 // 6. Find Route
-document.getElementById("findButton").addEventListener("click", () => {
-  const message = document.getElementById("message");
+let allRoutes = [];     // [main route, alternative 1, alternative 2, ...]
+let routeIndex = 0;     // which one is on screen
+let alternativesReady = false;
+let lastFrom = [], lastTo = [];
+
+// draws one route (line, summary, directions)
+function showRoute(route) {
   const result = document.getElementById("result");
   const list = document.getElementById("directions");
-  message.textContent = result.textContent = list.innerHTML = "";
+  result.textContent = list.innerHTML = "";
   routeLayer.clearLayers();
-
-  const from = findPlace(document.getElementById("fromInput").value);
-  const to = findPlace(document.getElementById("toInput").value);
-  if (!from || !to) { message.textContent = "Please pick two places from the list."; return; }
-  if (from === to) { message.textContent = "Pick two different places."; return; }
-
-  const route = findRoute(from.nodeId, to.nodeId);
-  if (!route) { message.textContent = "No route found."; return; }
 
   result.textContent = Math.round(route.meters * 10) / 10 + " m, " +
     Math.max(1, Math.round(route.minutes)) + " min walk, " +
@@ -95,10 +105,81 @@ document.getElementById("findButton").addEventListener("click", () => {
 
   route.path.slice(1).forEach((id, i) => {
     const place = placeOf(id);
+    if (!place) return;                      // skip intersections
     const meters = Math.round(route.legs[i] * 10) / 10;
     const li = document.createElement("li");
-    li.textContent = place ? "Arrive at " + place.name + " (" + meters + " m)"
-                           : "Turn at the intersection (" + meters + " m)";
+    li.textContent = "Arrive at " + place.name + " (" + meters + " m)";
     list.appendChild(li);
   });
+}
+
+// finds other routes: block each walkway of a route one at a time and re-route
+function findAlternatives(main) {
+  const found = {};
+  found[main.path.join(">")] = true;
+  const alts = [];
+
+  lastFrom.forEach(f => lastTo.forEach(t => {
+    const base = findRoute(f.nodeId, t.nodeId);
+    if (!base) return;
+    for (let i = 1; i < base.path.length; i++) {
+      const a = base.path[i - 1], b = base.path[i];
+      const idx = edges.findIndex(e => (e.a === a && e.b === b) || (e.a === b && e.b === a));
+      if (idx < 0) continue;
+      const removed = edges.splice(idx, 1)[0];   // block this walkway
+      const r = findRoute(f.nodeId, t.nodeId);
+      edges.splice(idx, 0, removed);             // put it back
+      if (r && !found[r.path.join(">")]) {
+        found[r.path.join(">")] = true;
+        alts.push(r);
+      }
+    }
+  }));
+
+  alts.sort((x, y) => x.meters - y.meters);
+  return alts.slice(0, 5);
+}
+
+document.getElementById("findButton").addEventListener("click", () => {
+  const message = document.getElementById("message");
+  const result = document.getElementById("result");
+  const list = document.getElementById("directions");
+  message.textContent = result.textContent = list.innerHTML = "";
+  routeLayer.clearLayers();
+  allRoutes = []; routeIndex = 0; alternativesReady = false;
+
+  const fromEntrances = entrancesOf(document.getElementById("fromInput").value);
+  const toEntrances = entrancesOf(document.getElementById("toInput").value);
+  if (!fromEntrances.length || !toEntrances.length) { message.textContent = "Please pick two places from the list."; return; }
+  if (buildingName(fromEntrances[0].name) === buildingName(toEntrances[0].name)) { message.textContent = "Pick two different places."; return; }
+
+  // try every entrance pair and keep the shortest route
+  let route = null;
+  fromEntrances.forEach(f => toEntrances.forEach(t => {
+    const r = findRoute(f.nodeId, t.nodeId);
+    if (r && (!route || r.meters < route.meters)) route = r;
+  }));
+  if (!route) { message.textContent = "No route found."; return; }
+
+  lastFrom = fromEntrances; lastTo = toEntrances;
+  allRoutes = [route];
+  showRoute(route);
+});
+
+// 7. Alternative route button: each click shows the next route, then goes back to the main one
+document.getElementById("altButton").addEventListener("click", () => {
+  const message = document.getElementById("message");
+  if (!allRoutes.length) { message.textContent = "Find a route first."; return; }
+
+  if (!alternativesReady) {
+    allRoutes = allRoutes.concat(findAlternatives(allRoutes[0]));
+    alternativesReady = true;
+  }
+  if (allRoutes.length === 1) { message.textContent = "No alternative route found."; return; }
+
+  routeIndex = (routeIndex + 1) % allRoutes.length;
+  showRoute(allRoutes[routeIndex]);
+  message.textContent = routeIndex === 0
+    ? "Main (shortest) route"
+    : "Alternative route " + routeIndex + " of " + (allRoutes.length - 1);
 });
