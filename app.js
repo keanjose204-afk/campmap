@@ -81,14 +81,6 @@ let routeIndex = 0;
 let alternativesReady = false;
 let lastFrom = [], lastTo = [];
 
-function compass(a, b) {
-  const dx = nodes[b].x - nodes[a].x;
-  const dy = nodes[a].y - nodes[b].y;
-  const angle = (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360;
-  const names = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
-  return names[Math.round(angle / 45) % 8];
-}
-
 function turnAt(a, b, c) {
   const v1 = { x: nodes[b].x - nodes[a].x, y: nodes[a].y - nodes[b].y };
   const v2 = { x: nodes[c].x - nodes[b].x, y: nodes[b].y - nodes[c].y };
@@ -130,7 +122,7 @@ function showRoute(route) {
   const startPlace = placeOf(path[0]);
   const startName = path[0] === "me" ? "your location" : (startPlace ? startPlace.name : "the start");
 
-  let instruction = "Head " + compass(path[0], path[1]) + " from " + startName;
+  let instruction = "Walk straight from " + startName;
   let meters = 0;
 
   for (let i = 1; i < path.length; i++) {
@@ -147,7 +139,7 @@ function showRoute(route) {
     const turn = turnAt(path[i - 1], path[i], path[i + 1]);
     if (turn) {
       addStep(instruction, meters);
-      instruction = turn + ", then head " + compass(path[i], path[i + 1]);
+      instruction = turn + " and walk";
       meters = 0;
     }
   }
