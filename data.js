@@ -7,7 +7,7 @@ const SHOW_EDGE_LABELS = false;      // true = always show distances
 
 
 const INTERSECTIONS = [
-  ["i1",  312, 40, ],
+   ["i1",  312, 40, ],
   ["i2",  311, 92, ],
   ["i3",  236,  92, ],
   ["i4",  202,  92, ],
@@ -70,12 +70,9 @@ const INTERSECTIONS = [
 ];
 
 
-
 // 3. ROADS: [intersection, intersection, optional distance in meters]
 
 const ROADS = [
-  // right road (top to bottom)
-  const ROADS = [
   // ROAD EDGES
   ["i52","i39",], ["i39","i54"], ["i54","i53"],["i53","i31"],["i31","i34"],["i34","i59"],["i59","i58"],["i58","i32"],["i32","i30"],["i30","i28"],["i28","i29"],["i29","i21"],["i21","i20"],["i20","i19"],["i19","i18"],["i18","i17"],["i17","i48"],["i48","i2"],["i2","i3"],["i3","i4"],["i4","i5"],["i5","i56"],["i56","i45"],["i45","i6"],["i6","i44"],["i44","i7"],["i7","i51"],["i51","i47"],["i47","i8"],["i8","i9"],["i9","i55"],["i55","i10"],["i10","i35"],["i35","i11"],["i11","i12"],["i12","i13"],["i13","i52"],
   //vertical (chumms,cict)
@@ -95,13 +92,14 @@ const ROADS = [
   //near caf road
   ["i1","i2"],
 ];
-];
 
 
-// 4. BUILDINGS (22): [name, x, y, connects to which intersection, optional distance in meters]
+// 4. BUILDINGS : [name, x, y, connects to which intersection, optional distance in meters]
 
 const BUILDINGS = [
   ["CAF",            285, 40, "i1"],
+  ["CAF (middle)", 236, 69, "i3"],
+  ["CAF (left)", 178, 69, "i5"],
   ["CBA (top)",      131, 86, "i6"],
   ["CICT",           202, 97, "i4"],
   ["CIT (upper)",    84, 149, "i8"],
@@ -122,11 +120,10 @@ const BUILDINGS = [
   ["CB Building",      95, 286, "i35"],
   ["Unnamed D",      113, 329, "i36"],
   ["Main (front left)", 209, 313, "i40"],
-  ["Main (front right)", 294, 313, "i60"],
+  ["Main (front right)", 303, 300, "i43"],
   ["Main (back left)", 211, 272, "i38"],
   ["Main (back middle)", 254, 272, "i42"],
   ["Main (back right)", 294, 271, "i23"],  // FIX: was i39 (bottom-left corner)
-  ["Main (right)", 304, 300, "i43"],
   ["CAF (middle)", 236, 69, "i3"],
   ["CBA (left)", 106, 86, "i44"],
   ["CBA (right)", 155, 86, "i45"],
@@ -147,7 +144,6 @@ const BUILDINGS = [
   ["CEA (left)", 418, 219, "i19"],
   ["CBO (back)", 303, 216, "i17"],
   ["Science Lab (left)", 186, 181, "i50"]
-
 ];
 
 // Below: builds the lists the app uses. You don't need to edit this part.
