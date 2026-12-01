@@ -1,42 +1,35 @@
-// ---- APP: draws the picture + nodes and finds routes. (Edit data.js to change the map.) ----
-
-// 1. Map = your picture (positions are pixels, y counts from the top)
 const map = L.map("map", { crs: L.CRS.Simple, minZoom: -1, maxZoom: 3 });
 const bounds = [[0, 0], [IMAGE_HEIGHT, IMAGE_WIDTH]];
 L.imageOverlay(IMAGE_FILE, bounds).addTo(map);
 map.fitBounds(bounds);
 
-const graphLayer = L.layerGroup().addTo(map);  // nodes + walkways
-const routeLayer = L.layerGroup().addTo(map);  // the blue route
+const graphLayer = L.layerGroup().addTo(map);
+const routeLayer = L.layerGroup().addTo(map);
 
-// 2. Helpers
-function pos(nodeId) {                       // node -> place on the map
+function pos(nodeId) {
   return [IMAGE_HEIGHT - nodes[nodeId].y, nodes[nodeId].x];
 }
 function placeOf(nodeId) { return places.find(p => p.nodeId === nodeId); }
-// A building = all entrances that share the same name once "(...)" is removed
-// e.g. "CAF", "CAF (middle)", "CAF (left)" -> "caf"
+
 function buildingName(name) {
   const base = name.replace(/\s*\(.*\)\s*$/, "").trim().toLowerCase();
-  return base === "main" ? "main building" : base;   // "Main (front left)" etc. belong to "Main building"
+  return base === "main" ? "main building" : base;
 }
 function entrancesOf(name) {
   const key = buildingName(name);
   return places.filter(p => buildingName(p.name) === key);
 }
 
-// 3. Search suggestions
 const listedBuildings = {};
 places.forEach(p => {
   const key = buildingName(p.name);
-  if (listedBuildings[key]) return;          // already listed this building
+  if (listedBuildings[key]) return;
   listedBuildings[key] = true;
   const option = document.createElement("option");
   option.value = p.name.replace(/\s*\(.*\)\s*$/, "").trim();
   document.getElementById("placeList").appendChild(option);
 });
 
-// 4. Draw walkways + nodes
 let graphVisible = false;
 
 function drawGraph() {
@@ -52,7 +45,7 @@ function drawGraph() {
   });
 
   for (const id in nodes) {
-    if (id === "me") continue;               // user's position has its own marker
+    if (id === "me") continue;
     const place = placeOf(id);
     L.marker(pos(id), {
       icon: L.divIcon({
@@ -72,7 +65,6 @@ document.getElementById("toggleGraph").addEventListener("click", ev => {
   drawGraph();
 });
 
-// 5. Pixel readout: move the mouse to read, click to copy
 function pixelText(latlng) {
   return "x=" + Math.round(latlng.lng) + ", y=" + Math.round(IMAGE_HEIGHT - latlng.lat);
 }
@@ -84,13 +76,33 @@ map.on("click", ev => {
   if (navigator.clipboard) navigator.clipboard.writeText(pixelText(ev.latlng)).catch(() => {});
 });
 
-// 6. Find Route
-let allRoutes = [];     // [main route, alternative 1, alternative 2, ...]
-let routeIndex = 0;     // which one is on screen
+let allRoutes = [];
+let routeIndex = 0;
 let alternativesReady = false;
 let lastFrom = [], lastTo = [];
 
-// draws one route (line, summary, directions)
+function compass(a, b) {
+  const dx = nodes[b].x - nodes[a].x;
+  const dy = nodes[a].y - nodes[b].y;
+  const angle = (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360;
+  const names = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
+  return names[Math.round(angle / 45) % 8];
+}
+
+function turnAt(a, b, c) {
+  const v1 = { x: nodes[b].x - nodes[a].x, y: nodes[a].y - nodes[b].y };
+  const v2 = { x: nodes[c].x - nodes[b].x, y: nodes[b].y - nodes[c].y };
+  const cross = v1.x * v2.y - v1.y * v2.x;
+  const dot = v1.x * v2.x + v1.y * v2.y;
+  const deg = Math.atan2(cross, dot) * 180 / Math.PI;
+  const abs = Math.abs(deg);
+  if (abs < 25) return null;
+  const side = deg > 0 ? "left" : "right";
+  if (abs < 60) return "Bear slightly " + side;
+  if (abs < 135) return "Turn " + side;
+  return "Make a sharp " + side + " turn";
+}
+
 function showRoute(route) {
   const result = document.getElementById("result");
   const list = document.getElementById("directions");
@@ -101,20 +113,46 @@ function showRoute(route) {
     Math.max(1, Math.round(route.minutes)) + " min walk, " +
     Math.round(route.steps) + " steps";
 
-  const line = L.polyline(route.path.map(pos), { color: "blue", weight: 6 }).addTo(routeLayer);
+  const line = L.polyline(route.path.map(pos), {
+    color: "#2f9e44",
+    weight: 6,
+    opacity: 0.85
+  }).addTo(routeLayer);
   map.fitBounds(line.getBounds());
 
-  route.path.slice(1).forEach((id, i) => {
-    const place = placeOf(id);
-    if (!place) return;                      // skip intersections
-    const meters = Math.round(route.legs[i] * 10) / 10;
+  function addStep(text, meters) {
     const li = document.createElement("li");
-    li.textContent = "Arrive at " + place.name + " (" + meters + " m)";
+    li.textContent = text + (meters ? " (" + Math.round(meters) + " m)" : "");
     list.appendChild(li);
-  });
+  }
+
+  const path = route.path;
+  const startPlace = placeOf(path[0]);
+  const startName = path[0] === "me" ? "your location" : (startPlace ? startPlace.name : "the start");
+
+  let instruction = "Head " + compass(path[0], path[1]) + " from " + startName;
+  let meters = 0;
+
+  for (let i = 1; i < path.length; i++) {
+    meters += route.legs[i - 1];
+    const isLast = i === path.length - 1;
+
+    if (isLast) {
+      addStep(instruction, meters);
+      const dest = placeOf(path[i]);
+      addStep("Arrive at " + (dest ? dest.name : "your destination"));
+      break;
+    }
+
+    const turn = turnAt(path[i - 1], path[i], path[i + 1]);
+    if (turn) {
+      addStep(instruction, meters);
+      instruction = turn + ", then head " + compass(path[i], path[i + 1]);
+      meters = 0;
+    }
+  }
 }
 
-// finds other routes: block each walkway of a route one at a time and re-route
 function findAlternatives(main) {
   const found = {};
   found[main.path.join(">")] = true;
@@ -127,9 +165,9 @@ function findAlternatives(main) {
       const a = base.path[i - 1], b = base.path[i];
       const idx = edges.findIndex(e => (e.a === a && e.b === b) || (e.a === b && e.b === a));
       if (idx < 0) continue;
-      const removed = edges.splice(idx, 1)[0];   // block this walkway
+      const removed = edges.splice(idx, 1)[0];
       const r = findRoute(f.nodeId, t.nodeId);
-      edges.splice(idx, 0, removed);             // put it back
+      edges.splice(idx, 0, removed);
       if (r && !found[r.path.join(">")]) {
         found[r.path.join(">")] = true;
         alts.push(r);
@@ -157,7 +195,6 @@ document.getElementById("findButton").addEventListener("click", () => {
   if (!fromEntrances.length || !toEntrances.length) { message.textContent = "Please pick two places from the list."; return; }
   if (buildingName(fromEntrances[0].name) === buildingName(toEntrances[0].name)) { message.textContent = "Pick two different places."; return; }
 
-  // try every entrance pair and keep the shortest route
   let route = null;
   fromEntrances.forEach(f => toEntrances.forEach(t => {
     const r = findRoute(f.nodeId, t.nodeId);
@@ -170,7 +207,6 @@ document.getElementById("findButton").addEventListener("click", () => {
   showRoute(route);
 });
 
-// 7. Alternative route button: each click shows the next route, then goes back to the main one
 document.getElementById("altButton").addEventListener("click", () => {
   const message = document.getElementById("message");
   if (!allRoutes.length) { message.textContent = "Find a route first."; return; }
@@ -188,7 +224,6 @@ document.getElementById("altButton").addEventListener("click", () => {
     : "Alternative route " + routeIndex + " of " + (allRoutes.length - 1);
 });
 
-// 8. My location: click the map to set where you are
 const userLayer = L.layerGroup().addTo(map);
 let settingLocation = false;
 
