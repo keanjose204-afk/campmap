@@ -106,36 +106,48 @@ const BUILDINGS = [
   ["CICT",           202, 97, "i4"],
   ["CIT (upper)",    84, 149, "i8"],
   ["CHUMMS",         139, 146, "i14"],
-  ["Science Lab",    210, 199, "i15.5"],
+  ["Science Lab",    209, 199, "i15.5"],
   ["LAB",            273, 199, "i16"],
   ["CIA",            418, 293, "i20"],
   ["CIT (lower)",    81, 264, "i10"],
   ["LIB",            158, 267, "i22"],
   ["CBO (middle)",   294, 258, "i23"],
   ["GYM",            360, 279, "i29"],
-  ["Main building",  280, 309, "i27"],
-  ["EDUC (large)",   201, 332, "i25"],
+  ["Main building",  255, 313, "i27"],
+  ["EDUC (large)",   169, 329, "i25"],
   ["CHS",            322, 358, "i30"],
   ["CHS-ND",         76, 344, "i12"],
   ["INFIR",          76, 383, "i13"],
-  ["Unnamed A",      167, 217, "i34"],  // blue box above LIB
-  ["Unnamed B",      194, 226, "i33"],  // blue box left of CBO (middle)
-  ["CB Building",      95, 286, "i35"],  // tall blue box left of LIB
-  ["Unnamed D",      181, 313, "i36"],  // blue box below LIB
-  ["Main (front left)", 238, 309, "i40"],
-  ["Main (front right)", 326, 309, "i43"],
+  ["Unnamed B",      194, 226, "i33"],
+  ["CB Building",      95, 286, "i35"],
+  ["Unnamed D",      113, 329, "i36"],
+  ["Main (front left)", 209, 313, "i40"],
+  ["Main (front right)", 294, 313, "i60"],
   ["Main (back left)", 211, 272, "i38"],
   ["Main (back middle)", 254, 272, "i42"],
-  ["Main (back right)", 326, 275, "i39"],
-  ["Main (right)", 331, 294, "i43"],
-  ["CAF (left)", 236, 69, "i3"],
+  ["Main (back right)", 294, 271, "i23"],  // FIX: was i39 (bottom-left corner)
+  ["Main (right)", 304, 300, "i43"],
+  ["CAF (middle)", 236, 69, "i3"],
   ["CBA (left)", 106, 86, "i44"],
   ["CBA (right)", 155, 86, "i45"],
-  ["Science Lab", 186, 180, "i46"],
+  ["CICT (back)", 187, 154, "i46"],
   ["CHUMMS (left)", 94, 139, "i47"],
   ["Lab (right)", 304, 176, "i48"],
   ["Dorm (women)", 319, 176, "i48"],
-  ["CICT (back)", 202, 157, "i51"]
+  ["COS (left)", 98, 110, "i51"],
+  ["COED (left)", 114, 383, "i39"],
+  ["CAF (left)", 178, 69, "i5"],       
+  ["COS (back)", 162, 98, "i56"],
+  ["CHUMMS (right)", 164, 144, "i46"],
+  ["LIB (near cit entrance)", 121, 258, "i55"],
+  ["Dance Room", 156, 311, "i57"],
+  ["COED (right)", 167, 388, "i54"],
+  ["CHS (back)", 360, 328, "i29"],
+  ["Gym (left)", 329, 267, "i24"],
+  ["CEA (left)", 418, 219, "i19"],
+  ["CBO (back)", 303, 216, "i17"],
+  ["Science Lab (left)", 186, 181, "i50"]
+
 ];
 
 // Below: builds the lists the app uses. You don't need to edit this part.
