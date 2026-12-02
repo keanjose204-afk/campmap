@@ -118,7 +118,7 @@ button:active { transform: translateY(1px); }
     margin-top: 6px;
     border: 2px solid #246bb2;
     border-radius: 10px;
-    background: ##ffffff;
+    background: #ffffff;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
 
